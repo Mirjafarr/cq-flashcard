@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>CQ Flashcard – Praxis Academy</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #f0f4f8;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 16px;
+      color: #1a1a2e;
+    }
+
+    /* ── Header ── */
+    header {
+      width: 100%;
+      max-width: 680px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .logo { font-size: 15px; font-weight: 700; color: #4f46e5; letter-spacing: -0.3px; }
+    .subject-tag {
+      font-size: 12px;
+      background: #e0e7ff;
+      color: #4338ca;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-weight: 600;
+    }
+
+    /* ── Progress bar ── */
+    .progress-wrap {
+      width: 100%;
+      max-width: 680px;
+      margin-bottom: 8px;
+    }
+    .progress-info {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      color: #64748b;
+      margin-bottom: 6px;
+    }
+    .progress-bar {
+      height: 6px;
+      background: #e2e8f0;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #4f46e5, #7c3aed);
+      border-radius: 99px;
+      transition: width 0.4s ease;
+    }
+
+    /* ── Flip card wrapper ── */
+    .scene {
+      width: 100%;
+      max-width: 680px;
+      perspective: 1200px;
+      margin-bottom: 20px;
+    }
+
+    .card {
+      width: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.6s cubic-bezier(.4,0,.2,1);
+      cursor: pointer;
+    }
+
+    .card.flipped { transform: rotateY(180deg); }
+
+    .card-face {
+      width: 100%;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      background: #ffffff;
+      border-radius: 20px;
+      padding: 28px 32px;
+      box-shadow: 0 4px 24px rgba(79,70,229,0.10);
+      border: 1.5px solid #e0e7ff;
+    }
+
+    .card-back {
+      position: absolute;
+      top: 0; left: 0;
+      transform: rotateY(180deg);
+    }
+
+    /* ── Front face ── */
+    .card-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: #a5b4fc;
+      margin-bottom: 14px;
+    }
+
+    .passage-box {
+      background: #f8faff;
+      border-left: 4px solid #4f46e5;
+      border-radius: 0 10px 10px 0;
+      padding: 14px 18px;
+      font-size: 14px;
+      line-height: 1.7;
+      color: #374151;
+      margin-bottom: 22px;
+      font-style: italic;
+    }
+
+    .questions-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: #6366f1;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 12px;
+    }
+
+    .question-list { list-style: none; }
+
+    .question-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 10px 14px;
+      margin-bottom: 8px;
+      border-radius: 10px;
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      font-size: 14px;
+      line-height: 1.55;
+      color: #374151;
+    }
+
+    .q-badge {
+      flex-shrink: 0;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .q-badge.ka  { background:#dbeafe; color:#1d4ed8; }
+    .q-badge.kha { background:#ede9fe; color:#6d28d9; }
+    .q-badge.ga  { background:#fef3c7; color:#b45309; }
+    .q-badge.gha { background:#fee2e2; color:#b91c1c; }
+
+    .marks {
+      margin-left: auto;
+      flex-shrink: 0;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 8px;
+      background: #f3f4f6;
+      color: #6b7280;
+    }
+
+    .flip-hint {
+      text-align: center;
+      margin-top: 18px;
+      font-size: 13px;
+      color: #a5b4fc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .flip-hint svg { animation: bounce 1.6s infinite; }
+
+    @keyframes bounce {
+      0%,100% { transform: translateY(0); }
+      50%      { transform: translateY(-4px); }
+    }
+
+    /* ── Back face ── */
+    .back-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+    .back-label { font-size: 13px; font-weight: 700; color: #4f46e5; }
+    .model-ans-tag {
+      font-size: 11px;
+      background: #d1fae5;
+      color: #065f46;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-weight: 600;
+    }
+
+    .answer-block { margin-bottom: 14px; }
+
+    .ans-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .ans-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 20px;
+      letter-spacing: 0.5px;
+    }
+
+    .ans-badge.knowledge    { background:#dbeafe; color:#1d4ed8; }
+    .ans-badge.comprehension{ background:#ede9fe; color:#6d28d9; }
+    .ans-badge.application  { background:#fef3c7; color:#b45309; }
+    .ans-badge.higher       { background:#fee2e2; color:#b91c1c; }
+
+    .stars { font-size: 12px; }
+
+    .ans-text {
+      font-size: 13.5px;
+      line-height: 1.7;
+      color: #374151;
+      padding: 10px 14px;
+      background: #f9fafb;
+      border-radius: 8px;
+      border: 1px solid #e5e7eb;
+    }
+
+    .divider {
+      height: 1px;
+      background: #e5e7eb;
+      margin: 18px 0;
+    }
+
+    .self-grade-label {
+      text-align: center;
+      font-size: 12px;
+      color: #6b7280;
+      margin-bottom: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+
+    .grade-buttons {
+      display: flex;
+      gap: 12px;
+    }
+
+    .btn-grade {
+      flex: 1;
+      padding: 14px 10px;
+      border-radius: 12px;
+      border: none;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 700;
+      transition: transform 0.12s, box-shadow 0.12s;
+    }
+
+    .btn-grade:active { transform: scale(0.97); }
+
+    .btn-got {
+      background: #4f46e5;
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(79,70,229,0.25);
+    }
+
+    .btn-review {
+      background: #fff;
+      color: #374151;
+      border: 1.5px solid #e5e7eb;
+    }
+
+    .btn-grade:hover.btn-got   { background: #4338ca; }
+    .btn-grade:hover.btn-review{ background: #f3f4f6; }
+
+    /* ── Bookmark ── */
+    .bookmark-btn {
+      position: absolute;
+      top: 20px; right: 20px;
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 20px;
+      line-height: 1;
+      transition: transform 0.15s;
+      z-index: 10;
+    }
+    .bookmark-btn:hover { transform: scale(1.2); }
+
+    /* ── Skip link ── */
+    .skip-link {
+      font-size: 13px;
+      color: #94a3b8;
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      text-align: center;
+      margin-bottom: 16px;
+      display: block;
+    }
+    .skip-link:hover { color: #64748b; }
+
+    /* ── Session complete ── */
+    #session-complete {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      background: #fff;
+      border-radius: 20px;
+      padding: 48px 32px;
+      max-width: 680px;
+      width: 100%;
+      box-shadow: 0 4px 24px rgba(79,70,229,0.10);
+    }
+
+    #session-complete .big-emoji { font-size: 56px; margin-bottom: 16px; }
+    #session-complete h2 { font-size: 22px; font-weight: 700; margin-bottom: 8px; }
+    #session-complete p { font-size: 14px; color: #64748b; margin-bottom: 24px; line-height: 1.6; }
+
+    .score-row {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 28px;
+      width: 100%;
+      justify-content: center;
+    }
+
+    .score-box {
+      background: #f9fafb;
+      border-radius: 12px;
+      padding: 16px 24px;
+      text-align: center;
+      border: 1px solid #e5e7eb;
+      min-width: 100px;
+    }
+
+    .score-box .score-num { font-size: 28px; font-weight: 700; }
+    .score-box .score-lbl { font-size: 12px; color: #94a3b8; margin-top: 2px; }
+    .score-box.got  .score-num { color: #4f46e5; }
+    .score-box.miss .score-num { color: #ef4444; }
+
+    .btn-restart {
+      background: #4f46e5;
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 14px 36px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn-restart:hover { background: #4338ca; }
+
+    /* ── Saved banner ── */
+    .toast {
+      position: fixed;
+      bottom: 28px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: #1e293b;
+      color: #fff;
+      padding: 10px 22px;
+      border-radius: 99px;
+      font-size: 13px;
+      font-weight: 600;
+      transition: transform 0.3s;
+      z-index: 100;
+      white-space: nowrap;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header>
+    <div class="logo">Praxis Academy</div>
+    <span class="subject-tag" id="subject-tag">পদার্থবিজ্ঞান</span>
+  </header>
+
+  <!-- Progress -->
+  <div class="progress-wrap">
+    <div class="progress-info">
+      <span id="progress-text">কার্ড ১ / ৩</span>
+      <span id="progress-pct">0%</span>
+    </div>
+    <div class="progress-bar">
+      <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+    </div>
+  </div>
+
+  <!-- Flip Card Scene -->
+  <div class="scene" id="scene">
+    <div class="card" id="card" onclick="handleFlip()">
+
+      <!-- FRONT -->
+      <div class="card-face card-front">
+        <button class="bookmark-btn" id="bookmark-btn" onclick="toggleBookmark(event)" title="পরে পড়ব">🔖</button>
+        <div class="card-label">সৃজনশীল প্রশ্ন</div>
+
+        <div class="passage-box" id="passage">লোড হচ্ছে...</div>
+
+        <div class="questions-title">প্রশ্নসমূহ</div>
+        <ul class="question-list" id="question-list"></ul>
+
+        <div class="flip-hint">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#a5b4fc" stroke-width="2.5" stroke-linecap="round">
+            <path d="M1 4v6h6M23 20v-6h-6"/>
+            <path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4-4.64 4.36A9 9 0 0 1 3.51 15"/>
+          </svg>
+          কার্ড উল্টাতে ক্লিক করুন
+        </div>
+      </div>
+
+      <!-- BACK -->
+      <div class="card-face card-back">
+        <div class="back-header">
+          <span class="back-label">মডেল উত্তর</span>
+          <span class="model-ans-tag">✓ আদর্শ উত্তর</span>
+        </div>
+
+        <div id="answers-container"></div>
+
+        <div class="divider"></div>
+        <div class="self-grade-label">নিজে মূল্যায়ন করুন</div>
+        <div class="grade-buttons">
+          <button class="btn-grade btn-got"    onclick="grade('got',    event)">✓ সঠিক হয়েছে</button>
+          <button class="btn-grade btn-review" onclick="grade('review', event)">↺ আবার দেখব</button>
+        </div>
+      </div>
+
+    </div><!-- .card -->
+  </div><!-- .scene -->
+
+  <!-- Skip link -->
+  <span class="skip-link" id="skip-link" onclick="skipCard()">এই প্রশ্নটি এড়িয়ে যাই →</span>
+
+  <!-- Session complete screen -->
+  <div id="session-complete">
+    <div class="big-emoji">🎉</div>
+    <h2>সেশন শেষ!</h2>
+    <p>তুমি আজকের সব সৃজনশীল প্রশ্ন শেষ করেছ।<br>নিচে তোমার ফলাফল দেখো।</p>
+    <div class="score-row">
+      <div class="score-box got">
+        <div class="score-num" id="got-count">0</div>
+        <div class="score-lbl">সঠিক হয়েছে</div>
+      </div>
+      <div class="score-box miss">
+        <div class="score-num" id="review-count">0</div>
+        <div class="score-lbl">আবার দেখব</div>
+      </div>
+      <div class="score-box">
+        <div class="score-num" id="skip-count">0</div>
+        <div class="score-lbl">এড়িয়ে গেছি</div>
+      </div>
+    </div>
+    <button class="btn-restart" onclick="restart()">আবার শুরু করি →</button>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast">🔖 কার্ডটি সেভ হয়েছে</div>
+
+
+  <script>
+    const cards = [
+      {
+        subject: "পদার্থবিজ্ঞান",
+        chapter: "অধ্যায় ৭ – তরঙ্গ ও শব্দ",
+        passage: "রাফি একটি শান্ত পুকুরে ঢিল ছুঁড়ল। সে দেখতে পেল ঢিল পড়ার স্থান থেকে বৃত্তাকার তরঙ্গ চারদিকে ছড়িয়ে পড়ছে। এই তরঙ্গ পুকুরের কিনারায় পৌঁছে প্রতিফলিত হলো।",
+        questions: [
+          { badge:"ক", cls:"ka",  text:"তরঙ্গদৈর্ঘ্য কী?",                                               marks:"১" },
+          { badge:"খ", cls:"kha", text:"কম্পাঙ্ক ও পর্যায়কাল পরস্পর বিপরীতভাবে সম্পর্কিত কেন? ব্যাখ্যা করো।", marks:"২" },
+          { badge:"গ", cls:"ga",  text:"উদ্দীপকের তরঙ্গের বেগ ৩৪০ m/s এবং কম্পাঙ্ক ৮৫ Hz হলে তরঙ্গদৈর্ঘ্য নির্ণয় করো।", marks:"৩" },
+          { badge:"ঘ", cls:"gha", text:"'তরঙ্গের মাধ্যমে শক্তি পরিবাহিত হয়, কিন্তু মাধ্যমের কণা স্থায়ীভাবে স্থানান্তরিত হয় না' — উদ্দীপকের আলোকে বিশ্লেষণ করো।", marks:"৪" },
+        ],
+        answers: [
+          { label:"ক – জ্ঞান",      cls:"knowledge",     stars:"✦",       text:"একটি পূর্ণ কম্পনে তরঙ্গ যে দূরত্ব অতিক্রম করে তাকে তরঙ্গদৈর্ঘ্য (λ) বলে। SI একক: মিটার (m)।" },
+          { label:"খ – অনুধাবন",   cls:"comprehension", stars:"✦✦",      text:"কম্পাঙ্ক (f) = 1/T। অর্থাৎ পর্যায়কাল (T) বাড়লে f কমে, T কমলে f বাড়ে। তারা পরস্পরের ব্যস্তানুপাতিক।" },
+          { label:"গ – প্রয়োগ",    cls:"application",   stars:"✦✦✦",     text:"সূত্র: v = fλ → λ = v/f = 340/85 = 4 m। সুতরাং তরঙ্গদৈর্ঘ্য = 4 মিটার।" },
+          { label:"ঘ – উচ্চতর দক্ষতা", cls:"higher",   stars:"✦✦✦✦",    text:"পুকুরের তরঙ্গে পানির কণাগুলো শুধু ওঠানামা করে (উল্লম্ব), কিন্তু তীরে এগিয়ে যায় না। শক্তি (বিভবশক্তি ও গতিশক্তি) পর্যায়ক্রমে কণা থেকে কণায় সঞ্চারিত হয়ে তীরে পৌঁছায়। এটি প্রমাণ করে যে তরঙ্গ শক্তির বাহক, মাধ্যম উপাদানের নয়।" },
+        ]
+      },
+      {
+        subject: "জীববিজ্ঞান",
+        chapter: "অধ্যায় ৩ – কোষ বিভাজন",
+        passage: "ডাক্তার তমা একটি ক্যান্সার রোগীর কোষ পরীক্ষা করে দেখলেন, কোষগুলো নিয়ন্ত্রণহীনভাবে বিভাজিত হচ্ছে এবং একটি টিউমার তৈরি করেছে। এই কোষগুলোতে স্বাভাবিক মাইটোসিস প্রক্রিয়া ব্যাহত হয়েছে।",
+        questions: [
+          { badge:"ক", cls:"ka",  text:"মাইটোসিস কী?",                                                    marks:"১" },
+          { badge:"খ", cls:"kha", text:"কোষ চক্র বলতে কী বোঝায়? ব্যাখ্যা করো।",                          marks:"২" },
+          { badge:"গ", cls:"ga",  text:"উদ্দীপকের পরিস্থিতিতে মাইটোসিস কীভাবে ব্যাহত হতে পারে তা প্রয়োগ করে বর্ণনা করো।", marks:"৩" },
+          { badge:"ঘ", cls:"gha", text:"'ক্যান্সার আসলে মাইটোসিস নিয়ন্ত্রণের ব্যর্থতা' — উদ্দীপকের আলোকে মতামত দাও।", marks:"৪" },
+        ],
+        answers: [
+          { label:"ক – জ্ঞান",      cls:"knowledge",     stars:"✦",      text:"মাইটোসিস এক ধরনের কোষ বিভাজন, যেখানে একটি মাতৃকোষ থেকে দুটি সমগুণসম্পন্ন অপত্যকোষ সৃষ্টি হয়। ক্রোমোসোম সংখ্যা অপরিবর্তিত থাকে।" },
+          { label:"খ – অনুধাবন",   cls:"comprehension", stars:"✦✦",     text:"একটি কোষ সৃষ্টি থেকে শুরু করে পরবর্তী বিভাজন পর্যন্ত যে পর্যায়গুলো অতিক্রম করে তাই কোষ চক্র। এটি G1, S, G2 (ইন্টারফেজ) এবং M (মাইটোটিক) পর্যায় নিয়ে গঠিত।" },
+          { label:"গ – প্রয়োগ",    cls:"application",   stars:"✦✦✦",    text:"স্বাভাবিক কোষে চেকপয়েন্ট প্রোটিন কোষ বিভাজন নিয়ন্ত্রণ করে। ক্যান্সার কোষে এই প্রোটিন নিষ্ক্রিয় হলে G1→S বা G2→M চেকপয়েন্ট অতিক্রান্ত হয় অনিয়ন্ত্রিতভাবে, ফলে অতিরিক্ত কোষ বিভাজন ঘটে।" },
+          { label:"ঘ – উচ্চতর দক্ষতা", cls:"higher",   stars:"✦✦✦✦",   text:"হ্যাঁ, এই মতামত সঠিক। স্বাভাবিক মাইটোসিসে p53 প্রোটিন ও অন্যান্য টিউমার সাপ্রেসার জিন কোষ বিভাজনকে নিয়ন্ত্রণ করে। এগুলোতে মিউটেশন হলে কোষ অনিয়ন্ত্রিতভাবে বিভাজিত হয়, টেলোমেরেজ সক্রিয় থাকে এবং কোষ মরে না — এটিই ক্যান্সারের মূল কারণ। উদ্দীপকের টিউমারও এই ব্যর্থতারই ফল।" },
+        ]
+      },
+      {
+        subject: "বাংলা সাহিত্য",
+        chapter: "কবিতা – আমার সোনার বাংলা",
+        passage: "রবীন্দ্রনাথ ঠাকুর রচিত 'আমার সোনার বাংলা' কবিতায় কবি বাংলাদেশের প্রকৃতি ও মাটির প্রতি তাঁর গভীর ভালোবাসা প্রকাশ করেছেন। এই কবিতাটি বাংলাদেশের জাতীয় সংগীত।",
+        questions: [
+          { badge:"ক", cls:"ka",  text:"'আমার সোনার বাংলা' কবিতার রচয়িতা কে?",                           marks:"১" },
+          { badge:"খ", cls:"kha", text:"কবিতায় 'মা' বলতে কবি কী বুঝিয়েছেন? ব্যাখ্যা করো।",              marks:"২" },
+          { badge:"গ", cls:"ga",  text:"কবিতায় প্রকৃতির বর্ণনা কীভাবে দেশপ্রেমকে ফুটিয়ে তুলেছে তা বিশ্লেষণ করো।", marks:"৩" },
+          { badge:"ঘ", cls:"gha", text:"'এই কবিতা শুধু একটি গান নয়, এটি একটি জাতির আত্মপরিচয়' — উদ্দীপকের আলোকে মূল্যায়ন করো।", marks:"৪" },
+        ],
+        answers: [
+          { label:"ক – জ্ঞান",      cls:"knowledge",     stars:"✦",      text:"'আমার সোনার বাংলা' কবিতার রচয়িতা বিশ্বকবি রবীন্দ্রনাথ ঠাকুর। ১৯০৫ সালে বঙ্গভঙ্গ আন্দোলনের প্রেক্ষাপটে এটি রচিত হয়।" },
+          { label:"খ – অনুধাবন",   cls:"comprehension", stars:"✦✦",     text:"কবি 'মা' বলতে মাতৃভূমি বাংলাদেশকে বুঝিয়েছেন। জননীর প্রতি সন্তানের যে নিঃশর্ত ভালোবাসা, তার সাথে দেশের মাটি-নদী-প্রকৃতির সম্পর্ককে একই আবেগে প্রকাশ করেছেন।" },
+          { label:"গ – প্রয়োগ",    cls:"application",   stars:"✦✦✦",    text:"কবি ফুল, ফল, শস্য, নদী, ছায়া ও গানের মাধ্যমে বাংলার সৌন্দর্য তুলে ধরেছেন। এই প্রকৃতির বর্ণনা পাঠকের মনে স্বদেশের প্রতি মায়া ও টান জাগিয়ে তোলে, যা পরোক্ষে দেশপ্রেমকে অনুপ্রাণিত করে।" },
+          { label:"ঘ – উচ্চতর দক্ষতা", cls:"higher",   stars:"✦✦✦✦",   text:"এই মূল্যায়ন সঠিক। কবিতাটি ১৯৭১ সালে স্বাধীনতা যুদ্ধে মুক্তিযোদ্ধাদের অনুপ্রেরণা জুগিয়েছে এবং স্বাধীন বাংলাদেশের জাতীয় সংগীত হিসেবে গৃহীত হয়েছে। এটি বাঙালির ভাষা, সংস্কৃতি ও ভূমির প্রতি মমত্ববোধ — এককথায় জাতীয় পরিচয়ের প্রতীক।" },
+        ]
+      }
+    ];
+
+    let current = 0;
+    let isFlipped = false;
+    let results = { got: 0, review: 0, skip: 0 };
+    let bookmarked = new Set();
+
+    const banglaNum = n => String(n).replace(/[0-9]/g, d => '০১২৩৪৫৬৭৮৯'[d]);
+
+    function loadCard(idx) {
+      const c = cards[idx];
+      isFlipped = false;
+      document.getElementById('card').classList.remove('flipped');
+
+      document.getElementById('subject-tag').textContent = c.subject;
+      document.getElementById('passage').textContent = c.passage;
+
+      const ql = document.getElementById('question-list');
+      ql.innerHTML = '';
+      c.questions.forEach(q => {
+        const li = document.createElement('li');
+        li.innerHTML = `<span class="q-badge ${q.cls}">${q.badge}</span>
+          <span style="flex:1">${q.text}</span>
+          <span class="marks">${q.marks} নম্বর</span>`;
+        ql.appendChild(li);
+      });
+
+      const ac = document.getElementById('answers-container');
+      ac.innerHTML = '';
+      c.answers.forEach(a => {
+        const div = document.createElement('div');
+        div.className = 'answer-block';
+        div.innerHTML = `<div class="ans-header">
+            <span class="ans-badge ${a.cls}">${a.label}</span>
+            <span class="stars" style="color:#f59e0b">${a.stars}</span>
+          </div>
+          <div class="ans-text">${a.text}</div>`;
+        ac.appendChild(div);
+      });
+
+      const bm = document.getElementById('bookmark-btn');
+      bm.textContent = bookmarked.has(idx) ? '⭐' : '🔖';
+
+      updateProgress();
+    }
+
+    function updateProgress() {
+      const done = current;
+      const total = cards.length;
+      const pct = Math.round((done / total) * 100);
+      document.getElementById('progress-text').textContent = `কার্ড ${banglaNum(current+1)} / ${banglaNum(total)}`;
+      document.getElementById('progress-pct').textContent = pct + '%';
+      document.getElementById('progress-fill').style.width = pct + '%';
+    }
+
+    function handleFlip() {
+      isFlipped = !isFlipped;
+      document.getElementById('card').classList.toggle('flipped', isFlipped);
+    }
+
+    function grade(type, e) {
+      e.stopPropagation();
+      results[type]++;
+      next();
+    }
+
+    function skipCard() {
+      results.skip++;
+      next();
+    }
+
+    function next() {
+      current++;
+      if (current >= cards.length) {
+        showComplete();
+      } else {
+        loadCard(current);
+      }
+    }
+
+    function toggleBookmark(e) {
+      e.stopPropagation();
+      if (bookmarked.has(current)) {
+        bookmarked.delete(current);
+        e.target.textContent = '🔖';
+      } else {
+        bookmarked.add(current);
+        e.target.textContent = '⭐';
+        showToast('🔖 কার্ডটি সেভ হয়েছে');
+      }
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2500);
+    }
+
+    function showComplete() {
+      document.getElementById('scene').style.display = 'none';
+      document.getElementById('skip-link').style.display = 'none';
+      const sc = document.getElementById('session-complete');
+      sc.style.display = 'flex';
+      document.getElementById('got-count').textContent = banglaNum(results.got);
+      document.getElementById('review-count').textContent = banglaNum(results.review);
+      document.getElementById('skip-count').textContent = banglaNum(results.skip);
+    }
+
+    function restart() {
+      current = 0;
+      results = { got: 0, review: 0, skip: 0 };
+      document.getElementById('scene').style.display = 'block';
+      document.getElementById('skip-link').style.display = 'block';
+      document.getElementById('session-complete').style.display = 'none';
+      loadCard(0);
+    }
+
+    loadCard(0);
+  </script>
+</body>
+</html>
